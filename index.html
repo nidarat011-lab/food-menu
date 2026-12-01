@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ร้านอร่อยดี | เมนูอาหารออนไลน์</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f7f8f2;
+  color: #26352c;
+}
+
+header {
+  background: #145c43;
+  color: white;
+  text-align: center;
+  padding: 28px 15px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 30px;
+}
+
+header p {
+  margin-bottom: 0;
+}
+
+.container {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+
+.search-box {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  font-size: 16px;
+  margin-bottom: 15px;
+}
+
+.categories {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+
+.category-btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 25px;
+  background: #e3e9e1;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.category-btn.active {
+  background: #145c43;
+  color: white;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.food-card {
+  background: white;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.food-card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+}
+
+.food-info {
+  padding: 14px;
+}
+
+.food-info h3 {
+  margin: 0 0 8px;
+}
+
+.price {
+  color: #168052;
+  font-weight: bold;
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.detail-btn {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #145c43;
+  color: white;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.detail-btn:hover {
+  background: #0c4732;
+}
+
+footer {
+  background: #145c43;
+  color: white;
+  text-align: center;
+  padding: 20px;
+  margin-top: 25px;
+}
+
+/* หน้าต่างรายละเอียดอาหาร */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  padding: 20px;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+}
+
+.modal-box {
+  background: white;
+  width: 100%;
+  max-width: 400px;
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.modal-box img {
+  width: 100%;
+  border-radius: 12px;
+}
+
+.close-btn {
+  background: #777;
+  color: white;
+  border: none;
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 10px;
+}
+
+@media (max-width: 480px) {
+  .menu-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .food-card img {
+    height: 220px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🍽️ ร้านอร่อยดี</h1>
+  <p>เมนูอาหารออนไลน์ อร่อย สะดวก รวดเร็ว</p>
+</header>
+
+<div class="container">
+
+  <input
+    type="text"
+    id="search"
+    class="search-box"
+    placeholder="🔍 ค้นหาเมนูอาหาร..."
+  >
+
+  <div class="categories">
+    <button class="category-btn active"
+      onclick="filterCategory('ทั้งหมด',this)">
+      ทั้งหมด
+    </button>
+
+    <button class="category-btn"
+      onclick="filterCategory('อาหารจานเดียว',this)">
+      อาหารจานเดียว
+    </button>
+
+    <button class="category-btn"
+      onclick="filterCategory('กับข้าว',this)">
+      กับข้าว
+    </button>
+
+    <button class="category-btn"
+      onclick="filterCategory('เครื่องดื่ม',this)">
+      เครื่องดื่ม
+    </button>
+  </div>
+
+  <div class="menu-grid" id="menu"></div>
+
+</div>
+
+<footer>
+  <p>📱 สแกน QR Code เพื่อเข้าชมเมนูอาหาร</p>
+  <p>ร้านอร่อยดี ยินดีต้อนรับ</p>
+</footer>
+
+<!-- หน้าต่างรายละเอียดอาหาร -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div id="modalContent"></div>
+    <button class="close-btn" onclick="closeModal()">
+      ปิดหน้าต่าง
+    </button>
+  </div>
+</div>
+
+<script>
+
+// ข้อมูลรายการอาหาร
+const foods = [
+  {
+    name: "ข้าวกะเพราไก่",
+    price: 50,
+    category: "อาหารจานเดียว",
+    description: "ข้าวกะเพราไก่ผัดสดใหม่ เสิร์ฟพร้อมข้าวสวย",
+    image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    name: "ข้าวไข่เจียว",
+    price: 40,
+    category: "อาหารจานเดียว",
+    description: "ไข่เจียวหอมกรอบ เสิร์ฟพร้อมข้าวสวย",
+    image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    name: "ผัดไทยกุ้งสด",
+    price: 65,
+    category: "อาหารจานเดียว",
+    description: "ผัดไทยเส้นเหนียวนุ่มพร้อมกุ้งสด",
+    image: "https://images.unsplash.com/photo-1559314809-0d155014e29e?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    name: "ข้าวผัด",
+    price: 50,
+    category: "อาหารจานเดียว",
+    description: "ข้าวผัดปรุงรสกลมกล่อม",
+    image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    name: "ไก่ทอด",
+    price: 60,
+    category: "กับข้าว",
+    description: "ไก่ทอดกรอบ เสิร์ฟร้อน ๆ",
+    image: "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80"
+  },
+  {
+    name: "ชาไทย",
+    price: 35,
+    category: "เครื่องดื่ม",
+    description: "ชาไทยเย็น หอมชาและนม",
+    image: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=80"
+  }
+];
+
+let currentCategory = "ทั้งหมด";
+
+// แสดงรายการอาหาร
+function displayFoods() {
+  const menu = document.getElementById("menu");
+  const search = document.getElementById("search")
+    .value.toLowerCase();
+
+  menu.innerHTML = "";
+
+  const filteredFoods = foods.filter(food => {
+    const matchCategory =
+      currentCategory === "ทั้งหมด" ||
+      food.category === currentCategory;
+
+    const matchSearch =
+      food.name.toLowerCase().includes(search);
+
+    return matchCategory && matchSearch;
+  });
+
+  if (filteredFoods.length === 0) {
+    menu.innerHTML = "<p>ไม่พบรายการอาหาร</p>";
+    return;
+  }
+
+  filteredFoods.forEach(food => {
+    menu.innerHTML += `
+      <div class="food-card">
+        <img src="${food.image}"
+          alt="${food.name}"
+          onerror="this.style.display='none'">
+
+        <div class="food-info">
+          <h3>${food.name}</h3>
+          <div class="price">${food.price} บาท</div>
+
+          <button class="detail-btn"
+            onclick="showDetail('${food.name}')">
+            ดูรายละเอียด
+          </button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// กรองหมวดหมู่อาหาร
+function filterCategory(category,button) {
+  currentCategory = category;
+
+  document.querySelectorAll(".category-btn")
+    .forEach(btn => btn.classList.remove("active"));
+
+  button.classList.add("active");
+
+  displayFoods();
+}
+
+// แสดงรายละเอียดอาหาร
+function showDetail(name) {
+  const food = foods.find(item => item.name === name);
+
+  document.getElementById("modalContent").innerHTML = `
+    <img src="${food.image}" alt="${food.name}">
+    <h2>${food.name}</h2>
+    <p class="price">${food.price} บาท</p>
+    <p>${food.description}</p>
+  `;
+
+  document.getElementById("modal")
+    .style.display = "flex";
+}
+
+// ปิดหน้าต่างรายละเอียด
+function closeModal() {
+  document.getElementById("modal")
+    .style.display = "none";
+}
+
+// ค้นหาอาหาร
+document.getElementById("search")
+  .addEventListener("input", displayFoods);
+
+// เริ่มต้นแสดงอาหาร
+displayFoods();
+
+</script>
+
+</body>
+</html>
